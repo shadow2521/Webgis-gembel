@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+  <meta name="description" content="WebGIS titik panas (hotspot) Provinsi Jambi tahun 2024 - NASA FIRMS VIIRS">
+  <title>WebGIS Hotspot Jambi 2024</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.4.1/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="icon" type="image/x-icon" href="assets/img/favicon.ico">
+</head>
+<body>
+  <div class="navbar navbar-inverse navbar-fixed-top" role="navigation">
+    <div class="container-fluid">
+      <div class="navbar-header">
+        <div class="navbar-icon-container">
+          <a href="#" class="navbar-icon pull-right visible-xs" id="nav-btn"><i class="fa fa-bars fa-lg white"></i></a>
+          <a href="#" class="navbar-icon pull-right visible-xs" id="sidebar-toggle-btn"><i class="fa fa-filter fa-lg white"></i></a>
+        </div>
+        <a class="navbar-brand" href="#"><i class="fa fa-fire" style="color:#ff6a2b"></i>&nbsp;Hotspot Jambi 2024</a>
+      </div>
+      <div class="navbar-collapse collapse">
+        <form class="navbar-form navbar-right" role="search" autocomplete="off" style="position:relative">
+          <div class="form-group has-feedback">
+            <input id="searchbox" type="text" placeholder="Cari kab/kota atau ID titik" class="form-control">
+            <span id="searchicon" class="fa fa-search form-control-feedback"></span>
+          </div>
+          <ul class="dropdown-menu" id="search-results"></ul>
+        </form>
+        <ul class="nav navbar-nav">
+          <li><a href="#" data-toggle="collapse" data-target=".navbar-collapse.in" id="about-btn"><i class="fa fa-question-circle white"></i>&nbsp;&nbsp;Tentang</a></li>
+          <li class="dropdown">
+            <a href="#" role="button" class="dropdown-toggle" data-toggle="dropdown"><i class="fa fa-globe white"></i>&nbsp;&nbsp;Alat <b class="caret"></b></a>
+            <ul class="dropdown-menu">
+              <li><a href="#" data-toggle="collapse" data-target=".navbar-collapse.in" id="full-extent-btn"><i class="fa fa-arrows-alt"></i>&nbsp;&nbsp;Zoom ke seluruh Jambi</a></li>
+              <li><a href="#" data-toggle="collapse" data-target=".navbar-collapse.in" id="legend-btn"><i class="fa fa-picture-o"></i>&nbsp;&nbsp;Tampilkan legenda</a></li>
+              <li><a href="#" data-toggle="collapse" data-target=".navbar-collapse.in" id="reset-btn"><i class="fa fa-refresh"></i>&nbsp;&nbsp;Reset filter</a></li>
+            </ul>
+          </li>
+          <li class="dropdown">
+            <a href="#" role="button" class="dropdown-toggle" data-toggle="dropdown"><i class="fa fa-cloud-download white"></i>&nbsp;&nbsp;Unduh <b class="caret"></b></a>
+            <ul class="dropdown-menu">
+              <li><a href="#" id="dl-geojson"><i class="fa fa-download"></i>&nbsp;&nbsp;Titik terfilter (GeoJSON)</a></li>
+              <li><a href="#" id="dl-csv"><i class="fa fa-download"></i>&nbsp;&nbsp;Titik terfilter (CSV)</a></li>
+              <li class="divider"></li>
+              <li><a href="data/KH_JAMBI_2024_titik_kabkota.csv" download><i class="fa fa-download"></i>&nbsp;&nbsp;Seluruh titik + kab/kota (CSV)</a></li>
+              <li><a href="data/batas_kabkota.geojson" download><i class="fa fa-download"></i>&nbsp;&nbsp;Batas kab/kota (GeoJSON)</a></li>
+            </ul>
+          </li>
+          <li class="hidden-xs"><a href="#" id="list-btn"><i class="fa fa-list white"></i>&nbsp;&nbsp;Panel</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="container">
+    <div id="sidebar">
+      <div class="sidebar-wrapper">
+        <div class="panel panel-default" id="features">
+          <div class="panel-heading">
+            <h3 class="panel-title"><span id="shown-count">…</span> titik panas
+              <button type="button" class="btn btn-xs btn-default pull-right" id="sidebar-hide-btn"><i class="fa fa-chevron-left"></i></button></h3>
+          </div>
+          <ul class="nav nav-tabs nav-justified" id="sideTabs">
+            <li class="active"><a href="#tab-filter" data-toggle="tab"><i class="fa fa-sliders"></i> Filter</a></li>
+            <li><a href="#tab-stat" data-toggle="tab"><i class="fa fa-bar-chart"></i> Statistik</a></li>
+            <li><a href="#tab-list" data-toggle="tab"><i class="fa fa-list"></i> Daftar</a></li>
+          </ul>
+          <div class="tab-content">
+            <div class="tab-pane active tab-pane-pad" id="tab-filter">
+              <div class="filter-group">
+                <label class="title">Periode (UTC)</label>
+                <div class="row">
+                  <div class="col-xs-6"><input type="date" id="f-from" class="form-control input-sm" min="2024-01-01" max="2024-12-31" value="2024-01-01"></div>
+                  <div class="col-xs-6"><input type="date" id="f-to" class="form-control input-sm" min="2024-01-01" max="2024-12-31" value="2024-12-31"></div>
+                </div>
+              </div>
+              <div class="filter-group">
+                <label class="title">Kabupaten / Kota</label>
+                <select id="f-kab" class="form-control input-sm"><option value="">Semua</option></select>
+              </div>
+              <div class="filter-group">
+                <label class="title">Tingkat keyakinan</label>
+                <label class="checkbox-inline"><input type="checkbox" class="f-conf" value="Tinggi" checked> <span class="dot" style="background:#b71c1c"></span>Tinggi</label>
+                <label class="checkbox-inline"><input type="checkbox" class="f-conf" value="Nominal" checked> <span class="dot" style="background:#f57c00"></span>Nominal</label>
+                <label class="checkbox-inline"><input type="checkbox" class="f-conf" value="Rendah" checked> <span class="dot" style="background:#fbc02d"></span>Rendah</label>
+              </div>
+              <div class="filter-group">
+                <label class="title">Satelit</label>
+                <label class="checkbox-inline"><input type="checkbox" class="f-sat" value="N" checked> NOAA-20</label>
+                <label class="checkbox-inline"><input type="checkbox" class="f-sat" value="S" checked> S-NPP</label>
+              </div>
+              <div class="filter-group">
+                <label class="title">Jenis sumber panas</label>
+                <div class="checkbox"><label><input type="checkbox" class="f-jenis" value="0" checked> 0 – dugaan kebakaran vegetasi</label></div>
+                <div class="checkbox"><label><input type="checkbox" class="f-jenis" value="2" checked> 2 – sumber panas darat statis lain</label></div>
+                <div class="checkbox"><label><input type="checkbox" class="f-jenis" value="3" checked> 3 – deteksi di atas perairan</label></div>
+              </div>
+              <div class="filter-group">
+                <label class="title">FRP minimum: <span id="frp-val">0</span> MW</label>
+                <input type="range" id="f-frp" min="0" max="50" step="1" value="0" style="width:100%">
+              </div>
+              <button class="btn btn-default btn-sm btn-block" id="reset-btn2"><i class="fa fa-refresh"></i> Reset filter</button>
+              <p class="text-muted small" style="margin-top:12px">Titik panas adalah deteksi satelit, belum tentu kebakaran. Jumlah titik bukan luas area terbakar.</p>
+            </div>
+            <div class="tab-pane tab-pane-pad" id="tab-stat">
+              <div class="stat-cards">
+                <div class="stat-card"><b id="s-total">0</b><small>titik</small></div>
+                <div class="stat-card"><b id="s-frp">0</b><small>FRP rata² (MW)</small></div>
+                <div class="stat-card"><b id="s-peak">–</b><small>bulan puncak</small></div>
+              </div>
+              <h5>Titik per bulan</h5>
+              <div class="chart-box"><canvas id="chart-month"></canvas></div>
+              <h5>Titik per kab/kota</h5>
+              <div class="chart-box tall"><canvas id="chart-kab"></canvas></div>
+            </div>
+            <div class="tab-pane tab-pane-pad" id="tab-list" style="padding:0">
+              <div style="padding:8px 12px" class="text-muted small">Titik dalam tampilan peta, diurut FRP tertinggi (maks. 200). Klik untuk zoom.</div>
+              <table class="table table-hover" id="feature-list"><tbody></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="map"></div>
+  </div>
+
+  <div id="loading"><div class="loading-indicator"><div class="progress progress-striped active"><div class="progress-bar progress-bar-info progress-bar-full"></div></div></div></div>
+
+  <div class="modal fade" id="aboutModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+      <div class="modal-header"><button class="close" type="button" data-dismiss="modal">&times;</button><h4 class="modal-title">WebGIS Titik Panas (Hotspot) Provinsi Jambi 2024</h4></div>
+      <div class="modal-body">
+        <ul class="nav nav-tabs nav-justified" id="aboutTabs">
+          <li class="active"><a href="#about" data-toggle="tab">Tentang</a></li>
+          <li><a href="#data-tab" data-toggle="tab">Data &amp; sumber</a></li>
+          <li><a href="#disclaimer" data-toggle="tab">Batasan data</a></li>
+        </ul>
+        <div class="tab-content" id="aboutTabsContent">
+          <div class="tab-pane fade active in" id="about">
+            <p>Peta interaktif sebaran titik panas VIIRS 375 m (S-NPP dan NOAA-20) di Provinsi Jambi, 1 Januari – 31 Desember 2024. Setiap titik sudah diberi atribut kab/kota melalui <i>spatial join</i> dengan batas kab/kota.</p>
+            <ul class="list-group">
+              <li class="list-group-item">Tiga tampilan titik: klaster, titik individual (warna = keyakinan, ukuran = FRP), dan peta panas</li>
+              <li class="list-group-item">Peta koroplet jumlah titik per kab/kota yang ikut berubah mengikuti filter</li>
+              <li class="list-group-item">Filter periode, kab/kota, keyakinan, satelit, jenis sumber, dan FRP; statistik per bulan dan per kab/kota</li>
+              <li class="list-group-item">Pencarian kab/kota atau ID titik, daftar titik dalam tampilan, unduh data terfilter</li>
+            </ul>
+            <p class="text-muted small">Dibangun dengan template <a href="https://github.com/bmcbride/bootleaf" target="_blank">BootLeaf</a>, Bootstrap 3, Leaflet, Leaflet.markercluster, Leaflet.heat, dan Chart.js.</p>
+          </div>
+          <div class="tab-pane fade" id="data-tab">
+            <p><b>Titik panas:</b> NASA FIRMS, VIIRS 375 m (S-NPP dan NOAA-20), arsip tahunan standar versi 2.</p>
+            <blockquote class="small">We acknowledge the use of data and/or imagery from NASA’s Fire Information for Resource Management System (FIRMS) (<a href="https://earthdata.nasa.gov/firms" target="_blank">https://earthdata.nasa.gov/firms</a>), part of NASA’s Land, Atmosphere Near real-time Capability for Earth observations (LANCE) (<a href="https://earthdata.nasa.gov/lance" target="_blank">https://earthdata.nasa.gov/lance</a>) and NASA’s Earth Science Data and Information System (ESDIS).</blockquote>
+            <p><b>Batas kab/kota:</b> geoBoundaries gbOpen Indonesia ADM2 (keadaan 2020), sumber asli BPS, WFP, OCHA ROAP via HDX. Lisensi CC BY 3.0 IGO. Batas disederhanakan untuk tampilan web.</p>
+            <p class="small">Runfola, D. et al. (2020). geoBoundaries: A global database of political administrative boundaries. PLoS ONE 15(4): e0231866. <a href="https://doi.org/10.1371/journal.pone.0231866" target="_blank">doi:10.1371/journal.pone.0231866</a></p>
+            <p><b>Peta dasar:</b> © OpenStreetMap contributors, © CARTO, Esri World Imagery.</p>
+          </div>
+          <div class="tab-pane fade text-danger" id="disclaimer">
+            <ol>
+              <li>Hotspot adalah titik panas yang ditangkap satelit, belum tentu kebakaran.</li>
+              <li>Satelit melewatkan titik saat tertutup awan atau asap tebal dan hanya lewat pada jam tertentu. Ada hari tanpa data (mis. S-NPP 30 Mei–3 Juni, 10–15 Juli, 24–28 Juli 2024; NOAA-20 4–5 Februari 2024).</li>
+              <li>Titik S-NPP sejak 25 Mei 2024 sempat dinyatakan bermasalah posisinya (galat bisa &gt; 1 km).</li>
+              <li>Jumlah hotspot bukan luas area terbakar; satu kebakaran bisa tercatat sebagai banyak titik dan oleh dua satelit.</li>
+              <li>Jenis sumber adalah klasifikasi NASA dan bisa keliru. Tanggal memakai waktu UTC (WIB = UTC+7).</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Tutup</button></div>
+    </div></div>
+  </div>
+
+  <div class="modal fade" id="legendModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title">Legenda</h4></div>
+      <div class="modal-body" id="legend-body"></div>
+      <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Tutup</button></div>
+    </div></div>
+  </div>
+
+  <div class="modal fade" id="featureModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><button class="close" type="button" data-dismiss="modal">&times;</button><h4 class="modal-title text-primary" id="feature-title"></h4></div>
+      <div class="modal-body" id="feature-info"></div>
+      <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Tutup</button></div>
+    </div></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.4.1/js/bootstrap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
